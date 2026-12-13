@@ -470,3 +470,30 @@ Methods list (SK-N-BE, SJ-NB-10, SMS-KAN, LAN-5 ...).
 passed by `make_figures.sh`), and `make_figures.sh` passes `--label` to `fig1B_chr2_copy_number.py` for the panel titles.
 `01_check_figure_tables.py` requires 21 unique non-empty `cell_line` values. File names, sample IDs and all data are unchanged;
 only the printed labels differ. To rename a line in every figure, edit its `cell_line` cell and re-run `make_figures.sh`.
+
+## Local test run of the repository (2026-10-28)
+
+Run on the GitHub folder (macOS, local R 4.2.2 / Python 3.9) with a dummy `config.sh`, dummy input files and the archived
+pipeline outputs; nothing on the cluster was re-executed. Every check passed after the two fixes listed at the end.
+
+| Check | Result |
+|---|---|
+| Syntax / parse of all 17 shell, 10 Python, 5 R scripts and 2 notebooks | all parse; notebook outputs cleared |
+| `config.example.sh` guard | stops a `set -e` script on an unedited template; accepts a filled config; `sample_ids` (batch list) / `wgs_ids` (dna_id) return 10 / 21 |
+| Job generators (AmpliconSuite, DELLY, SortMeRNA, STAR, StringTie batch 1 and 2, featureCounts) with dummy inputs | 21 / 21 / 10 / 10 / 10 / 11 / 10 per-sample scripts; all parse, no placeholders, scheduler values from config, dna_id used for WGS (NBro, SKNEB2, SKNYrI), published flags present (`--cngain 4.5 --cnsize_min 50000 --downsample -1`, `-q 20 -s 15`, `-p --countReadPairs -B -C`, `-e` for batch 2); a missing input BAM stops the generator (exit 1) |
+| `02_filter_delly_vcf.sh` + `03_format_sv_for_shatterseek.py` on the 2026 DELLY VCFs | 21 tables, chr1-22/X and PASS only; 21/21 identical to the ShatterSeek inputs of the 2026 run |
+| `04_format_cn_for_shatterseek.py` on the CNVkit calls | 21 tables; NGP and SKNYrI identical to `data/chr2_cn/` (Fig 1B input) |
+| `06_call_high_confidence_chromothripsis.ipynb` on the 2026 ShatterSeek summaries | 21/21 lines reproduce `master.csv` (17 positive, 30 events); stops when `SHATTERSEEK_RESULTS` is unset |
+| `03_extract_MYCN_CN.py` on the AmpliconClassifier gene lists + CNVkit calls | reproduces `data/MYCN_CN.tsv` |
+| `03_export_FPKM_tables.R` on the 21 StringTie abundance tables | `MYCN_CHEK1_FPKM.csv`, `CHEK1_FPKM.csv` byte-identical to `data/` |
+| `01_deseq2_ecDNA.R` on `counts_21lines.txt` | `deseq2_results_ecDNA.csv` byte-identical to `data/deseq2_gsea/`; stops on a sample sheet with wrong labels |
+| `04_batch_sensitivity.R` | reproduces 486/404; 504/488 with the batch covariate |
+| `00_build_figure_tables.py` | `FPKM_CN_MYCN.txt`, `MYCN_FPKM.txt`, `master.csv` byte-identical |
+| `make_figures.sh` (both consistency checks, Fig 1A notebook, 1B, 2A-2E, fgsea) | 9 panels; 486/404/16,245; Hallmark table identical to the frozen copy |
+| `08_merge_counts.sh` / `08b` on synthetic featureCounts output | merge and `--join` correct; shuffled or truncated sample and differing batches abort (exit 1) |
+| Negative tests | flipped MYCN label (`01_check_figure_tables.py`), tampered `master.csv` (`04_check_ecDNA_columns.py`), missing arguments (`fig2C_volcano.py`, `02_gsea_and_RS_genes.R`, `05_run_shatterseek.R`), missing input (`fig1B_chr2_copy_number.py`) all exit non-zero with a message |
+
+**Fixed during the run (2026-10-28).** (1) `04_rnaseq/08_merge_counts.sh` used `sed -i`, whose syntax differs between GNU and
+BSD/macOS sed; it now writes through a temporary file. (2) `08b_featurecounts_sanity_check.sh` compared every `*_counts.txt` in
+the folder, so `merged_counts.txt` / `final_counts.txt` left by an earlier run made a second run abort with a misleading
+mismatch; it now checks only the samples of the list. Neither change affects any result.

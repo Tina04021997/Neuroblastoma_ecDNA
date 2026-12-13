@@ -12,20 +12,32 @@ This repository covers the whole-genome sequencing (WGS) and RNA-seq analyses of
 
 Figures 3 and 4 (functional assays) are not generated from this repository.
 
-## Figure-to-code map
+## Figure-to-code map (final, v15)
 
-| Panel | Data tables | Plot |
+All panels are drawn at final size (7 in / 178 mm wide for full-width figures, Arial 6-7 pt, bold A/B/C labels; shared
+style in `06_figures/figstyle.py`) and assembled by `06_figures/03_assemble_figures.py` into one PDF and one 900 dpi PNG
+per figure in `results_v15/figures/` (single panels in `results_v15/figures/panels/`).
+
+| Panel | Input (from `results_v15/` unless noted) | Plot script (`06_figures/`) |
 |---|---|---|
-| 1A | `02_ecDNA/03_extract_MYCN_CN.py` + `05_differential_expression/03_export_FPKM_tables.R` → `06_figures/00_build_figure_tables.py` → `data/master.csv`; ecDNA columns checked against `data/ampliconclassifier/` by `02_ecDNA/04_check_ecDNA_columns.py` | `06_figures/fig1A_oncoprint.ipynb` |
-| 1B (ecDNA cycle, NGP) | AmpliconArchitect cycles/graph (`02_ecDNA/01_run_ampliconsuite.sh`) | `02_ecDNA/02_run_cycleviz.sh` |
-| 1B (chr2 copy number) | CNVkit calls → `03_chromothripsis/04_format_cn_for_shatterseek.py` | `06_figures/fig1B_chr2_copy_number.py` |
-| 2A | as 1A → `data/FPKM_CN_MYCN.txt` | `06_figures/fig2A_MYCN_CN_vs_FPKM.py` |
-| 2B | `03_export_FPKM_tables.R` → `00_build_figure_tables.py` → `data/MYCN_FPKM.txt` | `06_figures/fig2B_MYCN_FPKM_boxplot.py` |
-| 2C | `05_differential_expression/01_deseq2_ecDNA.R` | `06_figures/fig2C_volcano.py` |
-| 2D, 2E | `05_differential_expression/02_gsea_and_RS_genes.R` | same script |
+| 1A oncoprint | `figure_tables/master.csv` (CNVkit MYCN CN, StringTie `-e` MYCN/CHEK1 FPKM, ecDNA and chromothripsis columns), `data/ecDNA_summary/` | `fig1A_oncoprint.ipynb` |
+| 1B NGP ecDNA cycle + chr2 copy number (NGP, SK-N-FI) | `data/cycleviz/NGP_amplicon1_cycles_cycle_1.pdf` (CycleViz, drawn on TSCC), `data/chr2_cn/NGP_cn.txt`, `data/chr2_cn/SKNYrI_cn.txt` | `fig1B_chr2_copy_number.py` (cycle placed as is) |
+| 2A MYCN CN vs FPKM | `figure_tables/FPKM_CN_MYCN.txt` | `fig2A_MYCN_CN_vs_FPKM.py` |
+| 2B MYCN FPKM by group | `figure_tables/MYCN_FPKM.txt` | `fig2B_MYCN_FPKM_boxplot.py` |
+| 2C volcano | `03_deseq2/volcano_input_batch_adjusted_mle.csv` | `fig2C_volcano.py` |
+| 2D Hallmark GSEA | `04_gsea/hallmark_GSEA_batch_adjusted.csv` | `fig2D_hallmark_dotplot.py` |
+| 2E replication-stress panel | `04_gsea/rs_panel_primary.csv` | `fig2E_rs_panel.py` |
+| Supp Fig S1 DepMap CHEK1 | `08_depmap/SuppFig_S1_{CRISPR,RNAi}.pdf` (from `data/depmap_26Q3/`) | `07_depmap/01_depmap_verify.py` |
+| Supp Fig S2 batch PCA | `03_deseq2/pca_vst_scores.tsv`, `pca_variance_explained.tsv` | `suppS2_batch_pca.py` |
+| Supp Fig S3 shrunken volcanos | `03_deseq2/volcano_input_batch_adjusted_{normal,apeglm}.csv` | `fig2C_volcano.py` |
+| Tables S1-S4 (`.xlsx`) | `09_tables/TableS1_cell_lines.csv`, `03_deseq2/deseq2_*_all_genes.csv`, `04_gsea/hallmark_*.csv`, `08_depmap/TableS4_depmap_lines.csv` | `08_tables/03_tables_S1_to_S4_xlsx.py` |
 
-Every number plotted in Figures 1A, 2A and 2B therefore traces to a file written by a pipeline script; see `data/` and
-`REANALYSIS.md` for how the tables were rebuilt.
+The tables behind these inputs come from `05_differential_expression/01_deseq2_batch.R` (DESeq2 `~ rna_batch + MYCN_amp`,
+VST PCA), `02_gsea_rs_panel.R` (GSEA, RS panel), `03_harmonized_expression.py` (StringTie `-e` FPKM/TPM),
+`02_ecDNA/05_mycn_cn_both_sources.py` (MYCN copy number), `06_figures/00_build_figure_tables.py` and
+`02_mycn_cn_expression_stats.py`. The NGP ecDNA cycle diagram in Fig 1B is drawn by CycleViz on the cluster
+(`02_ecDNA/02_run_cycleviz.sh`) and copied to `data/cycleviz/`; it is a reconstructed circular amplicon, consistent with ecDNA. `REVISION_v15.md` maps each PI-audit item to its script; the replaced v14 scripts are in
+`archive_v14/`.
 
 ## Workflow
 
@@ -35,14 +47,16 @@ paths as arguments. `<s>` = sample ID (`samples.tsv`; WGS files use `dna_id`).
 | # | Stage | Script(s) | Environment | Input | Output |
 |---|---|---|---|---|---|
 | 1 | WGS alignment | `01_wgs_alignment/bwa_mem_markduplicates.pbs` | `evc_main` | `$WGS_FASTQ_DIR/<s>_{1,2}.fastq.gz`, `$WGS_REF_FASTA` | `$WGS_ALIGN_DIR/<s>/<s>_tumor_mkdp.bam` |
-| 2 | ecDNA | `02_ecDNA/01_run_ampliconsuite.sh` → `02_run_cycleviz.sh` (NGP) → `03_extract_MYCN_CN.py` → `04_check_ecDNA_columns.py` | `ampsuite`; local Python | duplicate-marked BAM | `$ECDNA_DIR/<s>/` (CNVkit calls, AA cycles/graphs, AC classification: archived in `data/ecDNA_summary/`, `data/ampliconclassifier/`); `data/MYCN_CN.tsv` |
+| 2 | ecDNA | `02_ecDNA/01_run_ampliconsuite.sh` → `02_run_cycleviz.sh` (NGP) → `04_check_ecDNA_columns.py` → `05_mycn_cn_both_sources.py` | `ampsuite`; local Python | duplicate-marked BAM | `$ECDNA_DIR/<s>/` (CNVkit calls, AA cycles/graphs, AC classification: archived in `data/ecDNA_summary/`, `data/ampliconclassifier/`, `data/cnvkit_calls/`); `results_v15/MYCN_CN_both_sources.tsv` |
 | 3 | Chromothripsis | `03_chromothripsis/01_delly_call.sh` → `02_filter_delly_vcf.sh` → `03_format_sv_for_shatterseek.py` → `04_format_cn_for_shatterseek.py` → `05_run_shatterseek.R` (per sample) → `06_call_high_confidence_chromothripsis.ipynb` | DELLY binary; `ASCAT` (R 4.2.2, ShatterSeek 1.1); local Python | BAM; CNVkit `*_CNV_CALLS.bed` from stage 2 | `$DELLY_DIR/<s>/<s>.vcf` → `<s>_sv.txt` → `sv_<s>.txt`; `<s>_cn.txt` (`data/chr2_cn/` for NGP, SKNFI); `<results_dir>/<s>_summary.txt`, `<s>_CT.pdf`; `chromothripsis_summary.tsv` → `Chromothripsis_*`, `SV_burden` columns of `data/master.csv` |
-| 4 | RNA-seq | `04_rnaseq/01`–`08b` (per batch) | `rna-seq` | `$RNA_FASTQ_DIR/<s>/<s>_{1,2}.fq.gz`, STAR index, GENCODE v44 GTF | STAR BAMs; `$STRINGTIE_DIR/<s>.gene.abundance.txt`; `$FC_DIR/final_counts.txt` per batch → `counts_21lines.txt` (archived: `data/deseq2_gsea/counts_21lines.txt`) |
-| 5 | DE / GSEA / FPKM tables | `05_differential_expression/01_deseq2_ecDNA.R <deseq_dir> samples.tsv` → `02_gsea_and_RS_genes.R <deseq2_results_ecDNA.csv> <out_dir>`; `03_export_FPKM_tables.R <stringtie_dir> samples.tsv <rs_genes.txt> <out_dir>` | local R 4.2.2 (`envs/R_sessionInfo_local.txt`) | `counts_21lines.txt`, `samples.tsv`; StringTie abundance tables | `data/deseq2_gsea/{deseq2_results_ecDNA.csv, hallmark_GSEA_results.csv, rs_genes.txt, hallmark_genesets_msigdbr_26.1.0.tsv}`; `data/{MYCN_CHEK1_FPKM.csv, CHEK1_FPKM.csv}` |
-| 6 | Figure tables and figures | `06_figures/00_build_figure_tables.py` → `make_figures.sh` | local Python (`envs/figures_python.txt`) + R | `data/` | `data/{MYCN_FPKM.txt, FPKM_CN_MYCN.txt, master.csv}`; `figures/fig1A…fig2E` |
+| 4 | RNA-seq | `04_rnaseq/01`–`05`, `07`–`08b` per batch; `06_stringtie_all21.sh` once for all 21 lines | `rna-seq` | `$RNA_FASTQ_DIR/<s>/<s>_{1,2}.fq.gz`, STAR index, GENCODE v44 GTF | STAR BAMs; `results_v15/stringtie_e/<s>.gene.abundance.txt` (StringTie `-e`); `$FC_DIR/final_counts.txt` per batch → `counts_21lines.txt` (archived: `data/deseq2_gsea/counts_21lines.txt`) |
+| 5 | DE / GSEA / expression | `05_differential_expression/01_deseq2_batch.R` → `02_gsea_rs_panel.R` → `03_harmonized_expression.py` → `04_related_lines_compare.py` | local R 4.2.2 (`envs/R_sessionInfo_local.txt`), Python | `data/deseq2_gsea/counts_21lines.txt`, `samples.tsv`; StringTie `-e` tables | `results_v15/03_deseq2/`, `04_gsea/`, `05_related_lines/`, `06_expression/` |
+| 6 | Figures | `06_figures/02_mycn_cn_expression_stats.py`, `00_build_figure_tables.py` → `make_figures.sh` (panels → `03_assemble_figures.py`) | local Python + Jupyter | `results_v15/`, `data/` | `results_v15/figure_tables/`, `results_v15/figures/` (Figure1/2, SuppFigure_S1-S3 `.pdf` + 900 dpi `.png`) |
+| 7 | DepMap | `07_depmap/01_depmap_verify.py` | local Python | `data/depmap_26Q3/` | `results_v15/08_depmap/` |
+| 8 | Tables | `08_tables/01_metadata_table.py` → `02_table_S1.py` → `03_tables_S1_to_S4_xlsx.py` | local Python | `samples.tsv`, `data/`, `results_v15/` | `results_v15/01_metadata/`, `09_tables/` (Tables S1-S4 `.xlsx`) |
 
-Stages 1–4 need the sequencing data and a cluster; stages 5–6 run on a laptop from the files in `data/` (stage 5 from the
-archived count matrix, stage 6 from the archived tables) — this is what `make_figures.sh` and the commands in *Usage* exercise.
+Stages 1–4 need the sequencing data and a cluster; stages 5–8 run on a laptop from the files in `data/` and the
+StringTie `-e` tables — `run_all.sh` runs them in order.
 
 ## Data availability
 
@@ -57,107 +71,101 @@ statement for any accession numbers.
 
 ```
 ├── README.md
-├── REANALYSIS.md                        # what was re-run during the 2026 code audit, and what changed
-├── AUDIT_RESPONSE.md                    # point-by-point response to the audit checklist and the before/after table
-├── samples.tsv                          # 21 lines: sample_id, cell_line (display name in Fig 1A/1B/2A = Methods list), rna_batch, list_order, MYCN_amp, ecDNA_group, ecDNA_count, wgs_id, stringtie_mode, dna_id
-├── config.example.sh                    # copy to config.sh (git-ignored): paths, scheduler, conda; sourced by every script
-├── data/                                # scripted tables behind Figs 1A/2A/2B
-│   ├── MYCN_CN.tsv                      # 02_ecDNA/03_extract_MYCN_CN.py
-│   ├── MYCN_CHEK1_FPKM.csv, CHEK1_FPKM.csv   # 05_differential_expression/03_export_FPKM_tables.R
-│   ├── MYCN_FPKM.txt, FPKM_CN_MYCN.txt, master.csv   # 06_figures/00_build_figure_tables.py
-│   ├── chr2_cn/NGP_cn.txt, SKNYrI_cn.txt   # 03_chromothripsis/04_format_cn_for_shatterseek.py (Fig 1B copy-number panels)
-│   ├── ecDNA_summary/<sample>_summary.txt   # AmpliconArchitect summaries (final runs); read by fig1A_oncoprint.ipynb
-│   ├── ampliconclassifier/              # AmpliconClassifier output of the final runs (<dna_id>_ecDNA_counts.tsv,
-│   │                                    #   *_amplicon_classification_profiles.tsv, *_gene_list.tsv for the 15 amplified lines)
-│   ├── deseq2_gsea/                     # frozen DE/GSEA outputs: counts_21lines.txt, deseq2_results_ecDNA.csv,
-│   │                                    #   hallmark_GSEA_results.csv, rs_genes.txt, gsea_session_versions.txt,
-│   │                                    #   hallmark_genesets_msigdbr_26.1.0.tsv (archived gene-set membership)
-│   └── original_2024_readcounts/        # original read-level counts, DE and GSEA results, master_2024.csv (for the
-│                                        #   before/after comparison in REANALYSIS.md; not used by any figure)
+├── REVISION_v15.md                      # PI audit (v15): item → script map, TSCC commands, decisions, input provenance
+├── REANALYSIS.md                        # what was re-run during the October 2026 code audit, and what changed
+├── AUDIT_RESPONSE.md                    # point-by-point response to the October audit checklist
+├── run_all.sh                           # every laptop step of the final analysis + all figures -> results_v15/
+├── samples.tsv                          # 21 lines: sample_id, cell_line (display name), rna_batch, list_order, MYCN_amp, ecDNA_group, ecDNA_count, wgs_id, stringtie_mode (v14), dna_id
+├── config.example.sh                    # copy to config.sh (git-ignored): paths, scheduler, conda; sourced by the cluster scripts
+├── data/                                # frozen inputs
+│   ├── deseq2_gsea/                     # counts_21lines.txt (fragment counts), hallmark_genesets_msigdbr_26.1.0.tsv,
+│   │                                    #   v14 deseq2_results_ecDNA.csv / hallmark_GSEA_results.csv (reproduction check)
+│   ├── cnvkit_calls/                    # CNVkit *_CNV_CALLS.bed of the final AmpliconSuite runs (21 lines)
+│   ├── ampliconclassifier/              # AmpliconClassifier output of the final runs (ecDNA counts, profiles, gene lists)
+│   ├── ecDNA_summary/                   # AmpliconArchitect summaries; read by fig1A_oncoprint.ipynb
+│   ├── chr2_cn/                         # Fig 1B chromosome-2 CN tables (NGP, SK-N-FI)
+│   ├── depmap_26Q3/                     # Model.csv, MYCN copy number, RNAi and CRISPR (CHEK1 column) of DepMap 26Q3
+│   ├── master.csv                       # ecDNA / chromothripsis columns of Fig 1A
+│   ├── MYCN_CN.tsv, MYCN_CHEK1_FPKM.csv, CHEK1_FPKM.csv, MYCN_FPKM.txt, FPKM_CN_MYCN.txt   # v14 tables (for comparison)
+│   └── original_2024_readcounts/        # 2024 read-level counts and results (REANALYSIS.md before/after)
 ├── envs/                                # conda exports, R sessionInfo, figures_python.txt, run records, versions.md
 ├── 01_wgs_alignment/
-│   └── bwa_mem_markduplicates.pbs       # BWA-MEM → samtools sort → Picard MarkDuplicates (env evc_main); qsub -q $PBS_QUEUE -A $PBS_ACCOUNT -v SAMPLE=<dna_id>
+│   └── bwa_mem_markduplicates.pbs       # BWA-MEM → samtools sort → Picard MarkDuplicates (env evc_main)
 ├── 02_ecDNA/
 │   ├── 01_run_ampliconsuite.sh          # PrepareAA: CNVkit (CBS) → AmpliconArchitect → AmpliconClassifier
 │   ├── 02_run_cycleviz.sh               # ecDNA cycle visualization (Fig 1B)
-│   ├── 03_extract_MYCN_CN.py            # MYCN copy number per line from AmpliconClassifier / CNVkit output
-│   └── 04_check_ecDNA_columns.py        # asserts master.csv ecDNA_counts / oncogene_on_ecDNA == AmpliconClassifier output
+│   ├── 04_check_ecDNA_columns.py        # asserts master.csv ecDNA columns == AmpliconClassifier output
+│   └── 05_mycn_cn_both_sources.py       # MYCN CN per line: CNVkit segment (all 21) + AmpliconClassifier gene_cn
 ├── 03_chromothripsis/
 │   ├── 01_delly_call.sh                 # SV calling (DELLY 1.7.2 static binary)
-│   ├── 02_filter_delly_vcf.sh           # PASS calls, chr1–22, X (tab-delimited column checks)
-│   ├── 03_format_sv_for_shatterseek.py  # <s>_sv.txt -> sv_<s>.txt (--in / --out)
+│   ├── 02_filter_delly_vcf.sh           # PASS calls, chr1–22, X
+│   ├── 03_format_sv_for_shatterseek.py  # <s>_sv.txt -> sv_<s>.txt
 │   ├── 04_format_cn_for_shatterseek.py  # CNVkit *_CNV_CALLS.bed → ShatterSeek CN tables (also Fig 1B input)
-│   ├── 05_run_shatterseek.R             # env ASCAT; args: <sample> <sv_dir> <cn_dir> <results_dir> [chromosomes]
-│   └── 06_call_high_confidence_chromothripsis.ipynb   # reads $SHATTERSEEK_RESULTS/<s>_summary.txt -> chromothripsis_summary.tsv
+│   ├── 05_run_shatterseek.R             # env ASCAT
+│   └── 06_call_high_confidence_chromothripsis.ipynb
 ├── 04_rnaseq/
-│   ├── 01_fastqc.sh
-│   ├── 02_trim_galore.sh
-│   ├── 03_sortmerna.sh
-│   ├── 04_star_2pass.sh
+│   ├── 01_fastqc.sh … 04_star_2pass.sh  # QC, trimming, rRNA removal, STAR 2-pass (per batch)
 │   ├── 05_picard_markduplicates.sh      # batch 1 only; flags duplicates for QC, nothing is removed
-│   ├── 06_stringtie_batch1.sh           # FPKM, reference-guided assembly mode, on the duplicate-flagged BAM
-│   ├── 06_stringtie_batch2.sh           # FPKM, reference-only mode (-e), on the STAR BAM
+│   ├── 06_stringtie_all21.sh            # StringTie 2.2.1 -e (reference-only) for all 21 lines, one run (TSCC)
 │   ├── 07_featurecounts.sh              # fragment counts (-p --countReadPairs), duplicates retained
 │   ├── 08_merge_counts.sh               # gene × sample matrix; runs 08b first and aborts on any gene-ID mismatch
-│   └── 08b_featurecounts_sanity_check.sh  # gene-ID column identical (content and order) across samples
+│   └── 08b_featurecounts_sanity_check.sh
 ├── 05_differential_expression/
-│   ├── 01_deseq2_ecDNA.R                # ecDNA+ vs ecDNA− (groups from samples.tsv; reference level ecDNA−); args: <deseq_dir> <samples.tsv>
-│   ├── 02_gsea_and_RS_genes.R           # Hallmark GSEA (fgsea, seed 42, MSigDB 2026.1.Hs), 29 RS genes
-│   ├── 03_export_FPKM_tables.R          # MYCN / CHEK1 FPKM from StringTie gene abundance tables; RS heatmap
-│   └── 04_batch_sensitivity.R           # sensitivity only: ~rna_batch + MYCN_amp vs the published ~MYCN_amp (REANALYSIS.md)
-└── 06_figures/
-    ├── 00_build_figure_tables.py        # assembles data/MYCN_FPKM.txt, FPKM_CN_MYCN.txt, master.csv
-    ├── 01_check_figure_tables.py        # asserts IDs / MYCN status / CN / FPKM agree across all figure tables (point 12)
-    ├── fig1A_oncoprint.ipynb
-    ├── fig1B_chr2_copy_number.py
-    ├── fig2A_MYCN_CN_vs_FPKM.py
-    ├── fig2B_MYCN_FPKM_boxplot.py
-    ├── fig2C_volcano.py
-    └── make_figures.sh                  # regenerates every Fig 1-2 panel from data/ (point 11)
+│   ├── 01_deseq2_batch.R                # design check, VST PCA, DESeq2 ~rna_batch + MYCN_amp (primary) and ~MYCN_amp, shrinkage
+│   ├── 02_gsea_rs_panel.R               # Hallmark GSEA ranked by Wald statistic (all 50 sets), RS gene panel at FDR < 0.05
+│   ├── 03_harmonized_expression.py      # FPKM / TPM matrices from the StringTie -e tables; v14 comparison, batch-2 control
+│   └── 04_related_lines_compare.py      # one line per patient (SMS-KANR removed) vs full model
+├── 06_figures/
+│   ├── 00_build_figure_tables.py        # figure tables (CNVkit CN, StringTie -e FPKM) -> results_v15/figure_tables/
+│   ├── 01_check_figure_tables.py        # asserts IDs / MYCN status / CN / FPKM agree across all figure tables
+│   ├── 02_mycn_cn_expression_stats.py   # Fig 2A/2B statistics: Spearman (all / amplified), exact two-sided Mann–Whitney
+│   ├── 03_assemble_figures.py           # panels -> Figure1/2, SuppFigure_S1-S3 (.pdf + 900 dpi .png), size/font report
+│   ├── figstyle.py                      # shared style: Arial, 6-7 pt text, colours, label placement
+│   ├── fig1A_oncoprint.ipynb, fig1B_chr2_copy_number.py, fig2A_MYCN_CN_vs_FPKM.py, fig2B_MYCN_FPKM_boxplot.py,
+│   │   fig2C_volcano.py, fig2D_hallmark_dotplot.py, fig2E_rs_panel.py, suppS2_batch_pca.py
+│   └── make_figures.sh                  # every panel, then assembly -> results_v15/figures/
+├── 07_depmap/
+│   └── 01_depmap_verify.py              # CHEK1 dependency by MYCN status (CRISPR, RNAi): Supp Fig S1, Table S4
+├── 08_tables/
+│   ├── 01_metadata_table.py             # 21-line metadata, ID checks, MYCN/ecDNA concordance, DepMap provenance
+│   ├── 02_table_S1.py                   # Supplementary Table S1 (csv)
+│   └── 03_tables_S1_to_S4_xlsx.py       # Supplementary Tables S1-S4 as .xlsx with legends
+├── archive_v14/                         # the v14 scripts replaced in v15, unchanged (see archive_v14/README.md)
+└── results_v15/                         # output of run_all.sh; not in the repository (git-ignored), except that
+                                         #   results_v15/stringtie_e/ (StringTie -e tables from TSCC) is an input
 ```
 
 ## Usage
 
-1. `cp config.example.sh config.sh` and fill in every value (paths, scheduler account, conda base). Every pipeline shell
-   script sources `config.sh` and refuses to run while a placeholder is left; none contains an absolute path.
-   (`06_figures/make_figures.sh` is the exception: it needs no `config.sh`, only the repository's `data/` folder.)
-2. Run the folders in numeric order. Job-generator scripts write one SLURM/PBS script per sample from `samples.tsv`
-   (or the per-batch `$RNA_LIST`) and are submitted with `sbatch`/`qsub`; every script checks its inputs, logs the tool
-   version and stops on the first error. RNA-seq steps run once per sequencing batch; `08_merge_counts.sh --join`
-   then combines the two batch matrices into `counts_21lines.txt` for DESeq2.
-3. Rebuild the figure tables after any upstream change:
+1. **Cluster steps** (stages 1–4): `cp config.example.sh config.sh`, fill in every value, and run the folders in numeric
+   order. Job-generator scripts write one SLURM/PBS script per sample and stop on the first error. The StringTie step is
+   run once for all 21 lines on an interactive node (`04_rnaseq/06_stringtie_all21.sh`; commands in `REVISION_v15.md`);
+   copy its `*.gene.abundance.txt` and `run_info.txt` to `results_v15/stringtie_e/`.
+2. **Everything else, on a laptop (macOS), one command.** Needs R 4.2.2 with DESeq2 1.36.0, apeglm, fgsea 1.22.0,
+   org.Hs.eg.db, dplyr, stringr, ggplot2 (`envs/R_sessionInfo_local.txt`), Python 3.9 with the packages in
+   `envs/figures_python.txt` (`pip install -r envs/figures_python.txt`), Jupyter, and the Arial font (standard on macOS).
+   Put the 21 StringTie tables in `results_v15/stringtie_e/` (`<sample>.gene.abundance.txt`, `run_info.txt`), then:
 
 ```bash
-python 02_ecDNA/03_extract_MYCN_CN.py --dir <AmpliconSuite output> --samples samples.tsv --id-column dna_id --out data/MYCN_CN.tsv
-python 02_ecDNA/04_check_ecDNA_columns.py --master data/master.csv --samples samples.tsv --dir data/ampliconclassifier   # exits 1 on mismatch
-Rscript 05_differential_expression/03_export_FPKM_tables.R <stringtie_dir> samples.tsv data/deseq2_gsea/rs_genes.txt data/
-       # <stringtie_dir>: the 21 <sample_id>.gene.abundance.txt files collected into one flat folder -> MYCN_CHEK1_FPKM.csv, CHEK1_FPKM.csv
-python 06_figures/00_build_figure_tables.py --samples samples.tsv --fpkm data/MYCN_CHEK1_FPKM.csv \
-       --cn data/MYCN_CN.tsv --master-in data/master.csv --out data/
-python 06_figures/01_check_figure_tables.py --samples samples.tsv --data data/     # exits 1 if any table disagrees
+bash run_all.sh            # RSCRIPT=... PY=... JUPYTER=... to pick interpreters; ~15 min
 ```
 
-4. Regenerate Figures 1 and 2 from the frozen inputs with one command (writes `figures/`, git-ignored):
-
-```bash
-bash 06_figures/make_figures.sh [out_dir]  # PYTHON=... RSCRIPT=... JUPYTER=... JUPYTER_KERNEL=... to pick interpreters
-```
-
-   It runs the ecDNA-column and figure-table cross-checks, executes `fig1A_oncoprint.ipynb`, draws the Fig 1B chromosome-2 panels (NGP, SKNFI),
-   Fig 2A/2B/2C, and re-runs `02_gsea_and_RS_genes.R` for Fig 2D/2E, stopping if the re-computed Hallmark table differs
-   from `data/deseq2_gsea/hallmark_GSEA_results.csv`. The NGP cycle diagram in Fig 1B comes from CycleViz on the cluster
-   (`02_ecDNA/02_run_cycleviz.sh`); Figures 3 and 4 are not generated here.
+   It writes the metadata table, MYCN copy number, both DESeq2 models, GSEA and the RS panel, the one-line-per-patient
+   sensitivity analysis, the harmonised expression, the Fig 2A/2B statistics, the DepMap verification, Tables S1-S4 and all
+   figures. Figures only (after one full run): `bash 06_figures/make_figures.sh results_v15`. Without the StringTie tables
+   the expression panels are built from the v14 FPKM and marked DRAFT. Figures 3 and 4 are not generated here.
 
 Notes
 - **STAR 2-pass:** run samples one at a time; each sample rebuilds a shared splice-junction index.
-- **Two RNA-seq batches.** Batch 1 (10 lines) was quantified with StringTie in reference-guided assembly mode on the
-  Picard-flagged BAM; batch 2 (11 lines) in reference-only mode (`-e`) on the STAR BAM. StringTie ignores the duplicate flag
+- **Two RNA-seq batches.** In v14, batch 1 (10 lines) was quantified with StringTie in reference-guided assembly mode on
+  the Picard-flagged BAM and batch 2 (11 lines) in reference-only mode (`-e`) on the STAR BAM; v15 quantifies all 21 lines
+  with `-e` on the STAR BAMs (`04_rnaseq/06_stringtie_all21.sh`), and the DE model adjusts for batch. StringTie ignores the duplicate flag
   (verified: identical gene FPKM for CHP212 with and without flagging), and featureCounts was run without duplicate
   filtering, so duplicates are retained in all quantifications. Both batches use the same STAR index and GENCODE v44 GTF.
 - **Sample IDs.** Three lines carry different IDs in the WGS data (`dna_id` column of `samples.tsv`: NB10 = NBro,
   SKNBE2 = SKNEB2, SKNrI = SKNYrI); `wgs_id` holds the display names used in `master.csv` (e.g. SKN-BE2, SMS-KCNR, SJ-NB10).
-- **MYCN copy number** (Figs 1A/2A) is the AmpliconClassifier `gene_cn` of MYCN (AmpliconArchitect-predicted copy count of
-  the MYCN-containing segment); for the six non-amplified lines it is the CNVkit segment overlapping MYCN.
+- **MYCN copy number** (Figs 1A/2A) is the CNVkit segment overlapping MYCN for all 21 lines (v15; the same calls as
+  Fig 1B). v14 used the AmpliconClassifier `gene_cn` for amplified lines and CNVkit for the rest; both values are in Table S1.
 - **Superseded AmpliconSuite run.** An earlier run (PrepareAA from FASTQ, CNVkit `hmm-tumor` segmentation) was replaced by
   the run documented here (from the duplicate-marked BAM, CBS segmentation). The hand-entered copy numbers in the original
   `master.csv` came from the earlier run and were replaced by scripted values from the final run (`REANALYSIS.md`).
@@ -198,11 +206,14 @@ Run-time versions; the evidence for each (conda export, run record or log) is li
 | fgsea | 1.22.0 |
 | msigdbr (MSigDB) | 26.1.0 (v2026.1.Hs) |
 | org.Hs.eg.db | 3.15.0 |
+| apeglm | 1.18.0 |
 
-## Reanalysis (2026 code audit)
+## Reanalysis (October 2026 code audit) and v15 revision
 
 The RNA-seq count matrix was rebuilt with fragment counting (`featureCounts -p --countReadPairs`) and an ID-keyed merge,
 and DESeq2/GSEA were re-run; the ecDNA+ vs ecDNA− signature changed from 498/374 to 486/404 genes (FDR < 0.05,
 |log2FC| > 1) with the same Hallmark enrichments. The MYCN FPKM and copy-number tables were rebuilt from pipeline output.
 Original outputs are preserved in `data/original_2024_readcounts/`; all changes, the reasons for them and a before/after
 validation table are recorded in `REANALYSIS.md`.
+
+The v15 revision (PI audit, December 2026) is described in `REVISION_v15.md`.

@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check sample IDs, MYCN status, ecDNA group/count, MYCN copy number and MYCN / CHEK1 FPKM across every table that
-feeds Figures 1A, 2A and 2B (audit point 12). Exits non-zero on any disagreement.
-
-  python 06_figures/01_check_figure_tables.py --samples samples.tsv --data data/
-Tables: samples.tsv, data/master.csv (wgs_id names), data/MYCN_CN.tsv, data/FPKM_CN_MYCN.txt (Fig 2A),
-        data/MYCN_FPKM.txt (Fig 2B), data/MYCN_CHEK1_FPKM.csv (03_export_FPKM_tables.R output).
-"""
+# Cross-check the tables behind Figures 1A, 2A and 2B.
+# Usage: python3 06_figures/01_check_figure_tables.py --samples samples.tsv --data <results>/figure_tables
 import argparse, sys
 import pandas as pd
 

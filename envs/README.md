@@ -11,7 +11,7 @@ Recreate an environment with `conda env create -f envs/<name>.yml`.
 | `ASCAT.yml` | `03_chromothripsis/*` (ShatterSeek, run in this env) | R 4.2.2, ShatterSeek 1.1 (GitHub package, not in the yml), cancerit-allelecount 4.0.2, htslib 1.9 |
 | `rna-seq.yml` | `04_rnaseq/*` (Trim Galore 0.6.10, FastQC 0.12.1, STAR 2.7.10b, Picard 3.0.0, StringTie 2.2.1, featureCounts / Subread 2.0.6) | python 3.10, R 4.3.1 (not used for DESeq2) |
 | `R_sessionInfo_local.txt` | `05_differential_expression/*` (DESeq2, GSEA, FPKM tables / RS heatmap) | R 4.2.2, DESeq2 1.36.0, fgsea 1.22.0, msigdbr 26.1.0 (MSigDB 2026.1.Hs), org.Hs.eg.db 3.15.0, dplyr 1.2.0, ggplot2 4.0.2 |
-| `figures_python.txt` | `06_figures/*.py`, `fig1A_oncoprint.ipynb`, `02_ecDNA/*.py`, `03_chromothripsis/*.py` (local Python steps, `make_figures.sh`) | Python 3.9.13, pandas 2.2.3, numpy 1.24.4, matplotlib 3.9.4, scipy 1.13.1, adjustText 0.8, nbconvert 6.4.4 |
+| `figures_python.txt` | `06_figures/*`, `07_depmap/*`, `08_tables/*`, `02_ecDNA/*.py`, `03_chromothripsis/*.py` (local Python steps, `run_all.sh`) | Python 3.9.13, pandas 2.2.3, numpy 1.24.4, matplotlib 3.9.4, scipy 1.13.1, adjustText 0.8, PyMuPDF 1.23.5, openpyxl 3.1.5, nbconvert 6.4.4; Arial (system font, macOS) |
 
 Notes
 - DELLY: the structural-variant calls (`03_chromothripsis/01_delly_call.sh`, VCF headers `SVMETHOD=EMBL.DELLYv1.7.2`, run 2026-02-13)
@@ -27,4 +27,4 @@ Notes
   `GRCh38_cnvkit_filtered_ref.cnn` from the AA data repo). These run-time versions, not the export, are what the README and
   manuscript cite (see REANALYSIS.md).
 - Python figure scripts (`06_figures/*.py`): package versions are not pinned inside the scripts; the versions used for the
-  2026-10-27 regeneration are listed in `figures_python.txt`. `fig2C_volcano.py` prints its matplotlib / pandas versions at run time.
+  2026-12-12 (v15) run are listed in `figures_python.txt`. `fig2C_volcano.py` prints its matplotlib / pandas versions at run time.

@@ -1,16 +1,6 @@
 #!/usr/bin/env python3
-"""
-Chr2 Copy Number Plot with MYCN highlight
-==========================================
-Plots CN segments for chromosome 2 only, in the step-line style.
-MYCN locus (hg38: chr2:15,940,587-15,946,097) is highlighted with a
-shaded band and label.
-
-Usage:
-    python plot_chr2_cn.py --cn CHP134_cn.txt --sample CHP134
-    python CN.py --all --data_dir /path/to/folder
-"""
-
+# Figure 1B: chromosome 2 copy number with the MYCN locus marked.
+# Usage: python3 06_figures/fig1B_chr2_copy_number.py --cn <sample>_cn.txt --sample <id> --label <cell line> [--ecdna_negative] --out_dir <dir>
 import argparse
 import glob
 import os
@@ -23,28 +13,25 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 from matplotlib.ticker import FuncFormatter
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import figstyle
+figstyle.apply()
 
-# ── MYCN locus (hg38) ────────────────────────────────────────────────────────
 MYCN_START = 15_940_587
 MYCN_END   = 15_946_097
 
-# ── Colors (from CT_ecDNA_plot.py) ───────────────────────────────────────────
 COL = {
-    "cn_seg":     "#202121",   # all CN segments — same as original cn_normal/cn_amp
-    "diploid":    "#AAAAAA",   # dashed CN=2 reference line
-    "mycn_band":  "#E64B35",   # MYCN highlight band (ecDNA red)
+    "cn_seg":     "#202121",
+    "diploid":    "#AAAAAA",
+    "mycn_band":  "#E64B35",
     "mycn_label": "#C0392B",
     "chrom_bg":   "#F7F7F7",
     "amp_label":  "#202121",
 }
 
 CN_CAP           = 15
-DEFAULT_DATA_DIR = "."   # folder with <sample>_cn.txt files (03_chromothripsis/04_format_cn_for_shatterseek.py)
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# DATA LOADING
-# ══════════════════════════════════════════════════════════════════════════════
+DEFAULT_DATA_DIR = "."
 
 def load_cn(path: str) -> pd.DataFrame:
     df = pd.read_csv(path, sep="\t", dtype={"chromosome": str})
@@ -52,17 +39,10 @@ def load_cn(path: str) -> pd.DataFrame:
     df["CN"] = pd.to_numeric(df["CN"], errors="coerce").fillna(2)
     return df
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-# HELPERS
-# ══════════════════════════════════════════════════════════════════════════════
-
 def mb_fmt(x, pos=None):
     return f"{x/1e6:.0f} Mb"
 
-
 def merge_amp_labels(segs, min_gap):
-    """Merge nearby amplified segments so CN labels don't overlap."""
     if not segs:
         return []
     segs = sorted(segs, key=lambda x: x[0])
@@ -77,14 +57,9 @@ def merge_amp_labels(segs, min_gap):
     merged.append((cs, ce, ccn))
     return merged
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-# PLOT
-# ══════════════════════════════════════════════════════════════════════════════
-
 def plot_chr2(cn_df: pd.DataFrame,
               sample: str,
-              label: str = None,          # title text (default: sample)
+              label: str = None,
               cn_cap: int          = CN_CAP,
               out_path: str        = None,
               ecdna_positive: bool = True):
@@ -97,23 +72,19 @@ def plot_chr2(cn_df: pd.DataFrame,
     win_start = 0
     win_end   = int(seg["end"].max())
 
-    # ── Figure layout ────────────────────────────────────────────────────────
-    #   Row 0 (thin):  ideogram / MYCN marker strip
-    #   Row 1 (tall):  CN track
-    FIG_W, FIG_H = 9.3, 3.2
+    FIG_W, FIG_H = 4.2, 1.35
     fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor="white")
 
     gs = fig.add_gridspec(
         2, 1,
-        height_ratios=[0.12, 0.88],
-        hspace=0.04,
-        left=0.06, right=0.97,
-        top=0.82, bottom=0.18,
+        height_ratios=[0.10, 0.90],
+        hspace=0.06,
+        left=0.095, right=0.99,
+        top=0.80, bottom=0.20,
     )
     ax_ideo = fig.add_subplot(gs[0])
     ax_cn   = fig.add_subplot(gs[1], sharex=ax_ideo)
 
-    # ── Ideogram strip ───────────────────────────────────────────────────────
     ax_ideo.set_xlim(win_start, win_end)
     ax_ideo.set_ylim(0, 1)
     ax_ideo.add_patch(mpatches.FancyBboxPatch(
@@ -121,33 +92,30 @@ def plot_chr2(cn_df: pd.DataFrame,
         boxstyle="round,pad=0.0", linewidth=0.6,
         edgecolor="#888888", facecolor="#D9D9D9"
     ))
-    # MYCN band on ideogram
     ax_ideo.add_patch(mpatches.Rectangle(
         (MYCN_START, 0.05), MYCN_END - MYCN_START, 0.9,
         linewidth=0, facecolor=COL["mycn_band"], alpha=0.9, zorder=3
     ))
     ax_ideo.text(
         (MYCN_START + MYCN_END) / 2, 1.15, "MYCN",
-        ha="center", va="bottom", fontsize=7.5,
-        fontweight="bold", color=COL["mycn_label"],
+        ha="center", va="bottom", fontsize=6,
+        fontweight="bold", fontstyle="italic", color=COL["mycn_label"],
         transform=ax_ideo.transData, clip_on=False
     )
     ax_ideo.set_yticks([])
-    ax_ideo.set_xticks([])
+    ax_ideo.tick_params(axis="x", bottom=False, labelbottom=False)
     for sp in ax_ideo.spines.values():
         sp.set_visible(False)
     ax_ideo.text(
         -0.005, 0.5, "Chr 2",
         transform=ax_ideo.transAxes,
         ha="right", va="center",
-        fontsize=8, fontweight="bold", color="#333333"
+        fontsize=6, color="#333333"
     )
 
-    # ── CN track ─────────────────────────────────────────────────────────────
     ax_cn.set_xlim(win_start, win_end)
     ax_cn.set_facecolor(COL["chrom_bg"])
 
-    # MYCN shaded region
     ax_cn.axvspan(MYCN_START, MYCN_END,
                   color=COL["mycn_band"], alpha=0.12, zorder=0, linewidth=0)
     ax_cn.axvline(MYCN_START, color=COL["mycn_band"],
@@ -155,50 +123,45 @@ def plot_chr2(cn_df: pd.DataFrame,
     ax_cn.axvline(MYCN_END,   color=COL["mycn_band"],
                   linewidth=0.8, linestyle="--", alpha=0.5, zorder=1)
 
-    # diploid reference
     ax_cn.axhline(2, color=COL["diploid"], linewidth=0.7,
                   linestyle="--", alpha=0.8, zorder=2)
 
-    # CN segments
     amp_segs = []
     for _, row in seg.iterrows():
         raw_cn = row["CN"]
         y      = min(raw_cn, cn_cap)
-        lw     = 3.0 if raw_cn >= cn_cap else 2.5
+        lw     = 1.8 if raw_cn >= cn_cap else 1.4
         ax_cn.plot([row["start"], row["end"]], [y, y],
                    color=COL["cn_seg"], linewidth=lw,
                    solid_capstyle="butt", alpha=0.95, zorder=4)
         if raw_cn >= cn_cap:
             amp_segs.append((row["start"], row["end"], raw_cn))
 
-    # CN labels for capped (amplified) segments
     min_gap = (win_end - win_start) * 0.02
     for ms, me, mcn in merge_amp_labels(amp_segs, min_gap):
         ax_cn.text(
-            (ms + me) / 2, cn_cap + 0.35, f"CN≈{int(mcn)}",
-            ha="center", va="bottom", fontsize=6,
-            color=COL["amp_label"], fontweight="bold", clip_on=True
+            me + (win_end - win_start) * 0.012, cn_cap, f"CN ≈ {int(mcn)}",
+            ha="left", va="center", fontsize=6,
+            color=COL["amp_label"], clip_on=False
         )
 
-    # cap dashed line
     ax_cn.axhline(cn_cap, color="#BBBBBB", linewidth=0.4,
                   linestyle=":", alpha=0.5, zorder=1)
 
-    # y-axis
     y_max   = max(min(seg["CN"].max(), cn_cap) + 2, 8)
     yticks  = [t for t in [2, 5, 10, cn_cap] if t <= y_max]
     ax_cn.set_ylim(0, y_max)
     ax_cn.set_yticks(yticks)
     ax_cn.set_yticklabels(
         [str(t) if t < cn_cap else f"≥{cn_cap}" for t in yticks],
-        fontsize=7
+        fontsize=6
     )
-    ax_cn.set_ylabel("Copy Number", fontsize=8, labelpad=4, color="#444444")
+    ax_cn.set_ylabel("Copy number", fontsize=7, labelpad=2, color="#444444")
 
-    # x-axis
+    ax_cn.set_xticks(np.arange(0, win_end, 50e6))
     ax_cn.xaxis.set_major_formatter(FuncFormatter(mb_fmt))
-    ax_cn.tick_params(axis="x", labelsize=7, length=3)
-    ax_cn.set_xlabel("Chr2 position", fontsize=8, labelpad=3)
+    ax_cn.tick_params(axis="x", labelsize=6, length=2)
+    ax_cn.set_xlabel("Chromosome 2 position", fontsize=7, labelpad=2)
 
     for sp in ["top", "right"]:
         ax_cn.spines[sp].set_visible(False)
@@ -208,19 +171,17 @@ def plot_chr2(cn_df: pd.DataFrame,
     ax_cn.spines["bottom"].set_linewidth(0.6)
     ax_cn.tick_params(axis="y", length=2, labelcolor="#444444")
 
-    # MYCN x-axis label
     mycn_mid = (MYCN_START + MYCN_END) / 2
     ax_cn.annotate(
         "", xy=(mycn_mid, -0.08), xycoords=("data", "axes fraction"),
         xytext=(mycn_mid, -0.02), textcoords=("data", "axes fraction"),
         arrowprops=dict(arrowstyle="-", color=COL["mycn_band"],
-                        lw=1.2, alpha=0.7),
+                        lw=0.8, alpha=0.7),
         annotation_clip=False
     )
 
-    # ── Legend ───────────────────────────────────────────────────────────────
     handles = [
-        plt.Line2D([0], [0], color=COL["cn_seg"], lw=2.5, label="CN segment"),
+        plt.Line2D([0], [0], color=COL["cn_seg"], lw=1.4, label="CN segment"),
         plt.Line2D([0], [0], color=COL["diploid"], lw=1,
                    linestyle="--", label="CN = 2 (diploid)"),
         mpatches.Patch(facecolor=COL["mycn_band"], alpha=0.5,
@@ -228,35 +189,25 @@ def plot_chr2(cn_df: pd.DataFrame,
     ]
     fig.legend(
         handles=handles,
-        loc="upper right",
-        bbox_to_anchor=(0.97, 0.98),
+        loc="upper right", ncol=3,
+        bbox_to_anchor=(0.99, 1.0),
         bbox_transform=fig.transFigure,
-        fontsize=7, frameon=True, framealpha=0.95,
-        edgecolor="lightgrey", borderpad=0.6,
-        handlelength=1.6, labelspacing=0.3,
+        fontsize=6, frameon=False,
+        borderpad=0.2, columnspacing=0.8, handletextpad=0.4,
+        handlelength=1.2, labelspacing=0.3,
     )
 
-    # ── Title ────────────────────────────────────────────────────────────────
     tag = "  [ecDNA+]" if ecdna_positive else "  [ecDNA−]"
-    fig.suptitle(
-        f"{label or sample}",
-        fontsize=10, fontweight="bold", y=0.97,
-        color="#1A1A1A"
-    )
+    fig.text(0.095, 0.985, f"{label or sample} ({'ecDNA+' if ecdna_positive else 'ecDNA−'})",
+             ha="left", va="top", fontsize=7, fontweight="bold", color="#1A1A1A")
 
-    # ── Save ─────────────────────────────────────────────────────────────────
     if out_path is None:
-        out_path = f"{sample}_chr2_cn.png"
+        out_path = f"{sample}_chr2_cn.pdf"
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
-    fig.savefig(out_path, dpi=900, bbox_inches="tight", facecolor="white")
+    fig.savefig(out_path, facecolor="white")
     plt.close(fig)
     print(f"  Saved → {out_path}")
     return out_path
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# BATCH HELPERS
-# ══════════════════════════════════════════════════════════════════════════════
 
 def discover_cn_files(data_dir: str):
     files = sorted(glob.glob(os.path.join(data_dir, "*_cn.txt")))
@@ -267,7 +218,6 @@ def discover_cn_files(data_dir: str):
         results.append((sample, f))
     return results
 
-
 def process_sample(sample, cn_path, out_dir, cn_cap, ecdna_positive, label=None):
     print(f"\n{'='*55}\nProcessing: {sample}\n{'='*55}")
     try:
@@ -275,18 +225,13 @@ def process_sample(sample, cn_path, out_dir, cn_cap, ecdna_positive, label=None)
         chr2_seg = cn_df[cn_df["chromosome"] == "2"]
         print(f"  Chr2 segments: {len(chr2_seg)}  |  "
               f"CN range: {chr2_seg['CN'].min():.0f}–{chr2_seg['CN'].max():.0f}")
-        out_path = os.path.join(out_dir, f"{sample}_chr2_cn.png")
+        out_path = os.path.join(out_dir, f"{sample}_chr2_cn.pdf")
         plot_chr2(cn_df, sample=sample, label=label, cn_cap=cn_cap,
                   out_path=out_path, ecdna_positive=ecdna_positive)
     except Exception as exc:
         print(f"  ERROR: {exc}")
         traceback.print_exc()
         raise
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# CLI
-# ══════════════════════════════════════════════════════════════════════════════
 
 def main():
     parser = argparse.ArgumentParser(
@@ -345,7 +290,6 @@ def main():
                        args.cn_cap, args.ecdna_positive, label=args.label)
     else:
         parser.print_help()
-
 
 if __name__ == "__main__":
     main()

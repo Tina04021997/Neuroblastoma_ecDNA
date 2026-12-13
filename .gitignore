@@ -1,0 +1,11 @@
+config.sh
+.DS_Store
+.Rhistory
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+# output of 06_figures/make_figures.sh, and the notebook's temporary output before it is moved there
+figures/
+06_figures/neuroblastoma_heatmap.*
+results_v15/
+Rplots.pdf

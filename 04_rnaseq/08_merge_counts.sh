@@ -22,8 +22,9 @@ if [ "${1:-}" != "--join" ]; then
     # 2. header: replace the BAM path by the sample ID;  3. drop the featureCounts comment line
     ids=$(sample_ids) || exit 1          # a failed substitution inside "for" would not stop the script
     for file in $ids; do
-        sed -i "s,${STAR_DIR}/${file}/${file}_PASS2_resultAligned.sortedByCoord.out.bam,${file},g" "${file}_counts.txt"
-        sed -i '1d' "${file}_counts.txt"
+        # (no `sed -i`: its syntax differs between GNU and BSD/macOS sed; write to a temp file instead)
+        sed -e '1d' -e "s,${STAR_DIR}/${file}/${file}_PASS2_resultAligned.sortedByCoord.out.bam,${file},g" "${file}_counts.txt" > "${file}_counts.tmp" \
+            && mv "${file}_counts.tmp" "${file}_counts.txt"
     done
     # 4. paste columns, guarded by the gene-ID check (08b writes reference_column.txt and exits 1 on any mismatch)
     bash "${HERE}/08b_featurecounts_sanity_check.sh" || { echo "ERROR: gene-ID columns differ between samples; nothing merged" >&2; exit 1; }
