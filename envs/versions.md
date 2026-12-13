@@ -30,9 +30,11 @@ in the Methods and README.
 | Differential expression / GSEA (`05_differential_expression/`) | R | 4.2.2 | `envs/R_sessionInfo_local.txt` | 4.2.2 |
 | | DESeq2 | 1.36.0 | `envs/R_sessionInfo_local.txt` | 1.36.0 |
 | | fgsea | 1.22.0 | `envs/R_sessionInfo_local.txt` | 1.22.0 |
-| | msigdbr / MSigDB | 26.1.0 / 2026.1.Hs | `envs/R_sessionInfo_local.txt` (`02_gsea_and_RS_genes.R` also writes `gsea_session_versions.txt`) | 26.1.0 / 2026.1.Hs |
+| | msigdbr / MSigDB | 26.1.0 / 2026.1.Hs | `envs/R_sessionInfo_local.txt` (`02_gsea_rs_panel.R` also writes it to `gsea_summary.txt`) | 26.1.0 / 2026.1.Hs |
 | | org.Hs.eg.db | 3.15.0 | `envs/R_sessionInfo_local.txt` | stated |
-| Figures (`06_figures/*.py`) | Python / matplotlib / pandas | not pinned (patched `fig2C_volcano.py` prints versions at run time) | — | — |
+| | apeglm | 1.18.0 | `envs/R_sessionInfo_local.txt` | — (new in v15) |
+| Figures and tables (`06_figures/`, `07_depmap/`, `08_tables/`) | Python 3.9.13: pandas 2.2.3, numpy 1.24.4, matplotlib 3.9.4, scipy 1.13.1, adjustText 0.8, PyMuPDF 1.23.5, openpyxl 3.1.5 | v15 run 2026-12-12 | `envs/figures_python.txt` | — |
+| StringTie `-e` rerun (v15, all 21 lines) | StringTie | 2.2.1 | `results_v15/stringtie_e/run_info.txt` (GTF md5 a724f79a…) | 2.2.1 |
 
 Current-export versions that differ from run time (`envs/ampsuite.yml`, exported 2026-10-26): bioconda `ampliconsuite` 1.4.0,
 CNVkit 0.9.12. The git clone `~/AmpliconSuite-pipeline` is at `v1.4.0-2-gb409006` (Sep 2025); the runs were launched

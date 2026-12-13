@@ -36,8 +36,7 @@ The tables behind these inputs come from `05_differential_expression/01_deseq2_b
 VST PCA), `02_gsea_rs_panel.R` (GSEA, RS panel), `03_harmonized_expression.py` (StringTie `-e` FPKM/TPM),
 `02_ecDNA/05_mycn_cn_both_sources.py` (MYCN copy number), `06_figures/00_build_figure_tables.py` and
 `02_mycn_cn_expression_stats.py`. The NGP ecDNA cycle diagram in Fig 1B is drawn by CycleViz on the cluster
-(`02_ecDNA/02_run_cycleviz.sh`) and copied to `data/cycleviz/`; it is a reconstructed circular amplicon, consistent with ecDNA. `REVISION_v15.md` maps each PI-audit item to its script; the replaced v14 scripts are in
-`archive_v14/`.
+(`02_ecDNA/02_run_cycleviz.sh`) and copied to `data/cycleviz/`; it is a reconstructed circular amplicon, consistent with ecDNA. `REVISION_v15.md` maps each PI-audit item to its script.
 
 ## Workflow
 
@@ -73,7 +72,6 @@ statement for any accession numbers.
 ├── README.md
 ├── REVISION_v15.md                      # PI audit (v15): item → script map, TSCC commands, decisions, input provenance
 ├── REANALYSIS.md                        # what was re-run during the October 2026 code audit, and what changed
-├── AUDIT_RESPONSE.md                    # point-by-point response to the October audit checklist
 ├── run_all.sh                           # every laptop step of the final analysis + all figures -> results_v15/
 ├── samples.tsv                          # 21 lines: sample_id, cell_line (display name), rna_batch, list_order, MYCN_amp, ecDNA_group, ecDNA_count, wgs_id, stringtie_mode (v14), dna_id
 ├── config.example.sh                    # copy to config.sh (git-ignored): paths, scheduler, conda; sourced by the cluster scripts
@@ -130,7 +128,6 @@ statement for any accession numbers.
 │   ├── 01_metadata_table.py             # 21-line metadata, ID checks, MYCN/ecDNA concordance, DepMap provenance
 │   ├── 02_table_S1.py                   # Supplementary Table S1 (csv)
 │   └── 03_tables_S1_to_S4_xlsx.py       # Supplementary Tables S1-S4 as .xlsx with legends
-├── archive_v14/                         # the v14 scripts replaced in v15, unchanged (see archive_v14/README.md)
 └── results_v15/                         # output of run_all.sh; not in the repository (git-ignored), except that
                                          #   results_v15/stringtie_e/ (StringTie -e tables from TSCC) is an input
 ```

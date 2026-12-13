@@ -1,6 +1,6 @@
 # v15 analytical revisions (PI audit "Neuroblastoma_v14_Analytical_Revisions_Tina", 2026-12-01)
 
-The final scripts sit in the pipeline folders; the v14 scripts they replace are in `archive_v14/` (unchanged).
+The final scripts sit in the pipeline folders; the v14 versions they replace are in the repository's git history.
 `run_all.sh` runs every laptop step and the figures; outputs go to `results_v15/`. Local steps use R 4.2.2 with
 DESeq2 1.36.0, fgsea 1.22.0 and apeglm 1.18.0 (the same R as v14). Only the StringTie re-run needs the cluster.
 
