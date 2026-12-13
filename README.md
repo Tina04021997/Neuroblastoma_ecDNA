@@ -15,8 +15,7 @@ Figures 3 and 4 (functional assays) are not generated from this repository.
 ## Figure-to-code map (final, v15)
 
 All panels are drawn at final size (7 in / 178 mm wide for full-width figures, Arial 6-7 pt, bold A/B/C labels; shared
-style in `06_figures/figstyle.py`) and assembled by `06_figures/03_assemble_figures.py` into one PDF and one 900 dpi PNG
-per figure in `results_v15/figures/` (single panels in `results_v15/figures/panels/`).
+style in `06_figures/figstyle.py`) and assembled by `06_figures/03_assemble_figures.py` in `results_v15/figures/` (single panels in `results_v15/figures/panels/`).
 
 | Panel | Input (from `results_v15/` unless noted) | Plot script (`06_figures/`) |
 |---|---|---|
@@ -60,11 +59,9 @@ StringTie `-e` tables — `run_all.sh` runs them in order.
 ## Data availability
 
 The raw sequencing data (WGS and RNA-seq FASTQ/BAM of the 21 cell lines) and the intermediate per-sample pipeline outputs are
-not part of this repository (size; they live on the UCSD TSCC cluster under the paths set in `config.sh`). Everything needed
-to reproduce stages 5–6 and every number in Figures 1–2 is archived under `data/`: the fragment-level count matrix, the
+not part of this repository. Everything needed to reproduce stages 5–6 and every number in Figures 1–2 is archived under `data/`: the fragment-level count matrix, the
 DESeq2 and GSEA results, the AmpliconArchitect / AmpliconClassifier summaries, the chromosome-2 copy-number tables and the
-figure tables. Raw data are available from the corresponding author on request; see the manuscript's data-availability
-statement for any accession numbers.
+figure tables. 
 
 ## Repository structure
 
@@ -144,7 +141,7 @@ statement for any accession numbers.
    Put the 21 StringTie tables in `results_v15/stringtie_e/` (`<sample>.gene.abundance.txt`, `run_info.txt`), then:
 
 ```bash
-bash run_all.sh            # RSCRIPT=... PY=... JUPYTER=... to pick interpreters; ~15 min
+bash run_all.sh            
 ```
 
    It writes the metadata table, MYCN copy number, both DESeq2 models, GSEA and the RS panel, the one-line-per-patient
