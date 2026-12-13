@@ -208,12 +208,3 @@ Run-time versions; the evidence for each (conda export, run record or log) is li
 | org.Hs.eg.db | 3.15.0 |
 | apeglm | 1.18.0 |
 
-## Reanalysis (October 2026 code audit) and v15 revision
-
-The RNA-seq count matrix was rebuilt with fragment counting (`featureCounts -p --countReadPairs`) and an ID-keyed merge,
-and DESeq2/GSEA were re-run; the ecDNA+ vs ecDNA− signature changed from 498/374 to 486/404 genes (FDR < 0.05,
-|log2FC| > 1) with the same Hallmark enrichments. The MYCN FPKM and copy-number tables were rebuilt from pipeline output.
-Original outputs are preserved in `data/original_2024_readcounts/`; all changes, the reasons for them and a before/after
-validation table are recorded in `REANALYSIS.md`.
-
-The v15 revision (PI audit, December 2026) is described in `REVISION_v15.md`.
